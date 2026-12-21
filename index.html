@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WROAKTYW Admin — Panel zarządzania</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css?v=1">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./config.js?v=1"></script>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <strong>WROAKTYW</strong>
+        <span>Panel administratora</span>
+      </div>
+      <nav class="nav" id="nav">
+        <button data-tab="sports" class="active">Sporty (31)</button>
+        <button data-tab="leagues">Ligi i konfiguracja</button>
+        <button data-tab="windows">Okienka 2×</button>
+        <button data-tab="golden">Złote Punkty</button>
+        <button data-tab="corporate">Ligi Firmowe</button>
+        <button data-tab="clubs">Kluby WZPN</button>
+        <button data-tab="vouchers">Vouchery QR</button>
+      </nav>
+      <div class="sidebar-footer">
+        Projekt: <strong>wroaktyw_prod</strong><br>
+        Jednostka w bazie: półwrona (×2)
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <h1 id="page-title">Sporty i przeliczniki WRON</h1>
+        <span id="conn-status" class="status-pill">Łączenie z Supabase…</span>
+      </header>
+
+      <!-- SPORTY -->
+      <section id="tab-sports" class="panel active">
+        <div class="card">
+          <h2>Dodaj nowy sport do słownika</h2>
+          <p class="hint">Zapis w bazie: <strong>1 = pół WRONY</strong>, <strong>2 = 1 WRONA</strong>, <strong>4 = 2 WRONY</strong>, <strong>6 = 3 WRONY</strong>.</p>
+          <form id="form-sport" class="grid-form">
+            <label class="field">Klucz (ang., bez spacji)
+              <input name="sport_key" placeholder="np. paddle_tennis" required>
+            </label>
+            <label class="field">Nazwa wyświetlana
+              <input name="display_name" placeholder="np. Padel" required>
+            </label>
+            <label class="field">Grupa
+              <select name="effort_tier">
+                <option value="high_gps">Wysoki (GPS)</option>
+                <option value="high_indoor">Wysoki (bez GPS)</option>
+                <option value="moderate_gps">Umiarkowany (GPS)</option>
+                <option value="moderate_indoor">Umiarkowany (bez GPS)</option>
+                <option value="light_other">Spokojny / fallback</option>
+              </select>
+            </label>
+            <label class="field">Półwrony / jednostkę
+              <input name="half_wron_per_unit" type="number" min="1" value="1" required>
+            </label>
+            <label class="field">Minuty / jednostkę
+              <input name="unit_minutes" type="number" min="5" value="30" required>
+            </label>
+            <label class="field">Limit dzienny (półwrony)
+              <input name="daily_cap_half_wron" type="number" min="1" value="4" required>
+            </label>
+            <label class="field">Wymaga GPS?
+              <select name="requires_gps">
+                <option value="false">Nie</option>
+                <option value="true">Tak</option>
+              </select>
+            </label>
+            <button type="submit" class="btn">Dodaj / Zaktualizuj</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Skalibrowane sporty (<span id="sports-count">0</span>)</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Klucz</th>
+                  <th>Nazwa</th>
+                  <th>Grupa</th>
+                  <th>Stawka (na ekranie)</th>
+                  <th>Półwrony / min</th>
+                  <th>Limit (półwrony)</th>
+                  <th>Akcja</th>
+                </tr>
+              </thead>
+              <tbody id="sports-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- LIGI I KONFIGURACJA -->
+      <section id="tab-leagues" class="panel">
+        <div class="card">
+          <h2>Progi Lig (tygodniowe, w półwronach ×2)</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Liga</th>
+                  <th>Awans (półwrony / WRONY)</th>
+                  <th>Utrzymanie (półwrony / WRONY)</th>
+                  <th>Zapisz</th>
+                </tr>
+              </thead>
+              <tbody id="leagues-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Globalne parametry gry (game_config)</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Klucz</th>
+                  <th>Wartość</th>
+                  <th>Opis</th>
+                  <th>Zapisz</th>
+                </tr>
+              </thead>
+              <tbody id="config-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- OKIENKA 2x -->
+      <section id="tab-windows" class="panel">
+        <div class="card">
+          <h2>Zaplanuj Okienko Bonusowe 2×</h2>
+          <form id="form-window" class="grid-form">
+            <label class="field">Tytuł
+              <input name="title" placeholder="np. Poranne bieganie 2×" required>
+            </label>
+            <label class="field">Mnożnik
+              <input name="multiplier" type="number" step="0.5" min="1.5" value="2" required>
+            </label>
+            <label class="field">Start
+              <input name="starts_at" type="datetime-local" required>
+            </label>
+            <label class="field">Koniec
+              <input name="ends_at" type="datetime-local" required>
+            </label>
+            <button type="submit" class="btn">Dodaj okienko</button>
+          </form>
+        </div>
+        <div class="card">
+          <h2>Lista okienek bonusowych</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Tytuł</th><th>Mnożnik</th><th>Start</th><th>Koniec</th><th>Akcja</th></tr>
+              </thead>
+              <tbody id="windows-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ZŁOTE PUNKTY -->
+      <section id="tab-golden" class="panel">
+        <div class="card">
+          <h2>Dodaj Złoty Punkt (strefa 20 m)</h2>
+          <form id="form-golden" class="grid-form">
+            <label class="field">Nazwa
+              <input name="name" placeholder="np. Bulwary nad Wartą" required>
+            </label>
+            <label class="field">Szerokość (lat)
+              <input name="latitude" type="number" step="0.000001" placeholder="52.710000" required>
+            </label>
+            <label class="field">Długość (lng)
+              <input name="longitude" type="number" step="0.000001" placeholder="16.380000" required>
+            </label>
+            <label class="field">Nagroda (półwrony)
+              <input name="reward_half_wron" type="number" min="1" value="2" required>
+            </label>
+            <label class="field">Promień (m)
+              <input name="radius_meters" type="number" min="10" value="20" required>
+            </label>
+            <button type="submit" class="btn">Dodaj punkt</button>
+          </form>
+        </div>
+        <div class="card">
+          <h2>Aktywne Złote Punkty</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Nazwa</th><th>Współrzędne</th><th>Promień</th><th>Nagroda</th><th>Akcja</th></tr>
+              </thead>
+              <tbody id="golden-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- LIGI FIRMOWE -->
+      <section id="tab-corporate" class="panel">
+        <div class="card">
+          <h2>Nowa Liga Firmowa (B2B)</h2>
+          <form id="form-corporate" class="grid-form">
+            <label class="field">Firma
+              <input name="company_name" placeholder="np. Amica Wronki" required>
+            </label>
+            <label class="field">Tytuł wyzwania
+              <input name="title" placeholder="np. Wiosna na sportowo" required>
+            </label>
+            <label class="field">Kod dołączenia
+              <input name="invite_code" placeholder="np. WRO-2027" required>
+            </label>
+            <label class="field">Start
+              <input name="starts_at" type="date" required>
+            </label>
+            <label class="field">Koniec
+              <input name="ends_at" type="date" required>
+            </label>
+            <button type="submit" class="btn">Utwórz ligę</button>
+          </form>
+        </div>
+        <div class="card">
+          <h2>Lista Lig Firmowych</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Firma</th><th>Tytuł</th><th>Kod</th><th>Okres</th><th>Akcja</th></tr>
+              </thead>
+              <tbody id="corporate-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- KLUBY WZPN -->
+      <section id="tab-clubs" class="panel">
+        <div class="card">
+          <h2>Dodaj klub (pod Wroaktyw_live)</h2>
+          <form id="form-club" class="grid-form">
+            <label class="field">Pełna nazwa
+              <input name="name" placeholder="np. Śródmieście Wronki" required>
+            </label>
+            <label class="field">Skrót
+              <input name="short_name" placeholder="np. ŚRO">
+            </label>
+            <label class="field">Rozgrywki
+              <input name="league_name" placeholder="np. WZPN B klasa">
+            </label>
+            <label class="field">Kolor stroju
+              <input name="kit_color" type="color" value="#170668">
+            </label>
+            <button type="submit" class="btn">Dodaj klub</button>
+          </form>
+        </div>
+        <div class="card">
+          <h2>Lista klubów</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Nazwa</th><th>Skrót</th><th>Rozgrywki</th><th>Kolor</th><th>Akcja</th></tr>
+              </thead>
+              <tbody id="clubs-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VOUCHERY QR (wpięty działający admin-vouchery.html) -->
+      <section id="tab-vouchers" class="panel">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
+            <h2 style="margin:0;">Zarządzanie voucherami QR</h2>
+            <a id="voucher-ext-link" href="#" target="_blank" rel="noopener" class="btn secondary sm">Otwórz w nowej karcie ↗</a>
+          </div>
+          <p class="hint">Osadzony działający moduł z <code>Wroaktyw_kasa/admin-vouchery.html</code> — zero ryzyka dla aktywnych kodów QR.</p>
+          <iframe id="voucher-iframe" class="iframe-box" title="Admin Voucherów QR"></iframe>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="./app.js?v=1"></script>
+</body>
+</html>
