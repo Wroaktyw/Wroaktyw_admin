@@ -44,10 +44,20 @@ body {
   padding: 6px 10px 14px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
-.brand strong {
+.brand-logo-box {
+  background: #FFFFFF;
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.brand-logo-box img {
   display: block;
-  font-size: 20px;
-  letter-spacing: 0.02em;
+  width: 100%;
+  max-width: 190px;
+  height: auto;
 }
 .brand span {
   font-size: 12px;
