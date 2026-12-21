@@ -18,7 +18,7 @@
     toastEl.textContent = msg;
     toastEl.classList.add('show');
     clearTimeout(window.__t);
-    window.__t = setTimeout(() => toastEl.classList.remove('show'), 3200);
+    window.__t = setTimeout(() => toastEl.classList.remove('show'), 4500);
   }
 
   function formatWrony(halfUnits) {
@@ -56,19 +56,35 @@
     return;
   }
 
+  if (!window.supabase || !window.supabase.createClient) {
+    statusEl.textContent = 'Nie wczytano biblioteki Supabase';
+    statusEl.className = 'status-pill err';
+    return;
+  }
+
   const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
 
   async function loadAll() {
-    const { error } = await sb.from('sport_rates').select('sport_key').limit(1);
-    if (error) {
-      statusEl.textContent = 'Błąd połączenia z Supabase';
+    const [sTest, vTest] = await Promise.all([
+      sb.from('sport_rates').select('sport_key').limit(1),
+      sb.from('voucher_offers').select('id').limit(1)
+    ]);
+
+    if (!sTest.error && !vTest.error) {
+      statusEl.textContent = 'Połączono z wroaktyw_prod';
+      statusEl.className = 'status-pill ok';
+    } else if (!vTest.error && sTest.error) {
+      statusEl.textContent = 'Połączono (Vouchery OK · brak sport_rates)';
+      statusEl.className = 'status-pill ok';
+      showToast('Vouchery działają. Brak tabeli sport_rates: ' + sTest.error.message);
+    } else {
+      const errMsg = (vTest.error || sTest.error)?.message || 'nieznany błąd';
+      statusEl.textContent = 'Błąd Supabase: ' + errMsg;
       statusEl.className = 'status-pill err';
-      showToast('Błąd Supabase: ' + error.message);
-      return;
+      showToast('Błąd Supabase: ' + errMsg);
     }
-    statusEl.textContent = 'Połączono z wroaktyw_prod';
-    statusEl.className = 'status-pill ok';
-    await Promise.all([
+
+    await Promise.allSettled([
       loadSports(),
       loadLeagues(),
       loadConfig(),
@@ -83,7 +99,7 @@
   // --- SPORTY ---
   async function loadSports() {
     const { data, error } = await sb.from('sport_rates').select('*').order('effort_tier').order('display_name');
-    if (error) return showToast(error.message);
+    if (error) return;
     document.getElementById('sports-count').textContent = data.length;
     const tb = document.getElementById('sports-tbody');
     tb.innerHTML = data.map(r => `
