@@ -422,7 +422,11 @@
   }
 
   function redeemUrl(token) {
-    const base = (cfg.REDEEM_BASE_URL || 'https://kasa.wroaktyw.pl/').replace(/\/$/, '');
+    let raw = (cfg.REDEEM_BASE_URL || '').trim();
+    if (!raw || raw.includes('kasa.wroaktyw.pl')) {
+      raw = 'https://wroaktyw.github.io/Wroaktyw_kasa';
+    }
+    const base = raw.replace(/\/$/, '');
     return `${base}/?token=${encodeURIComponent(token)}`;
   }
 
