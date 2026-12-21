@@ -1,15 +1,16 @@
 :root {
-  --bg: #F8F9FC;
+  --bg: #F6F8FC;
   --surface: #FFFFFF;
+  --sidebar-bg: linear-gradient(180deg, #F5F9FF 0%, #EAF2FF 100%);
   --navy: #170668;
-  --violet: #5A09BD;
+  --blue: #1C8DE6;
+  --blue-dark: #056ACB;
   --gold: #E19C0B;
   --gold-dark: #9A6600;
-  --blue: #1C8DE6;
   --live: #C50490;
   --ink: #1E1B2E;
-  --muted: #66637A;
-  --border: #E5E7F0;
+  --muted: #5C647D;
+  --border: #DCE6F5;
   --radius: 14px;
   --shadow: 0 2px 10px rgba(23, 6, 104, 0.05);
   --font: 'Carlito', Calibri, -apple-system, BlinkMacSystemFont, sans-serif;
@@ -31,20 +32,20 @@ body {
   min-height: 100vh;
 }
 
-/* Pasek boczny bez bocznych/pionowych paddingów, żeby jasne sekcje góra/dół sięgały od krawędzi do krawędzi */
+/* Cały pasek boczny: spójne bardzo jasne tło z niebieską poświatą */
 .sidebar {
-  background: var(--navy);
-  color: #FFFFFF;
+  background: var(--sidebar-bg);
+  color: var(--navy);
   padding: 0;
   display: flex;
   flex-direction: column;
+  border-right: 1px solid rgba(28, 141, 230, 0.22);
 }
 
-/* GÓRA: bardzo jasne tło z niebieską poświatą aż do kreski pod „Panel administratora” */
+/* GÓRA: logo i tytuł */
 .brand {
-  background: linear-gradient(180deg, #F5F9FF 0%, #E7F1FF 100%);
   padding: 24px 18px 18px;
-  border-bottom: 1px solid rgba(28, 141, 230, 0.25);
+  border-bottom: 1px solid rgba(28, 141, 230, 0.22);
   text-align: center;
 }
 .brand-logo-box {
@@ -69,41 +70,43 @@ body {
   letter-spacing: 0.02em;
 }
 
-/* ŚRODEK: granatowe menu */
+/* ŚRODEK: menu z granatowymi napisami i niebieskim podświetleniem (zero fioletu) */
 .nav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   padding: 18px 14px;
 }
 .nav button {
   all: unset;
   cursor: pointer;
-  padding: 11px 12px;
+  padding: 11px 14px;
   border-radius: 10px;
   font-weight: 700;
   font-size: 14px;
-  color: rgba(255, 255, 255, 0.88);
-  transition: background 0.15s, color 0.15s;
+  color: var(--navy);
+  border: 1px solid transparent;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 .nav button:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #FFFFFF;
+  background: rgba(28, 141, 230, 0.09);
+  color: var(--blue-dark);
 }
 .nav button.active {
-  background: var(--violet);
-  color: #FFFFFF;
+  background: #FFFFFF;
+  color: var(--navy);
+  border-color: rgba(28, 141, 230, 0.35);
+  box-shadow: 0 3px 10px rgba(23, 6, 104, 0.07), inset 4px 0 0 var(--blue);
 }
 
-/* DÓŁ: spójne bardzo jasne tło z niebieską poświatą pod dolną kreską */
+/* DÓŁ: spójna stopka paska bocznego */
 .sidebar-footer {
   margin-top: auto;
-  background: linear-gradient(180deg, #E7F1FF 0%, #F5F9FF 100%);
   font-size: 12px;
   line-height: 1.5;
   color: #3B425C;
   padding: 16px 18px 20px;
-  border-top: 1px solid rgba(28, 141, 230, 0.25);
+  border-top: 1px solid rgba(28, 141, 230, 0.22);
 }
 .sidebar-footer strong {
   color: var(--navy);
@@ -132,7 +135,7 @@ body {
   font-weight: 700;
   padding: 6px 12px;
   border-radius: 999px;
-  background: #EEF2FF;
+  background: #EEF4FF;
   color: var(--navy);
   border: 1px solid var(--border);
 }
@@ -186,10 +189,11 @@ input, select {
   background: #FFFFFF;
 }
 input:focus, select:focus {
-  outline: 2px solid rgba(90, 9, 189, 0.25);
-  border-color: var(--violet);
+  outline: 2px solid rgba(28, 141, 230, 0.25);
+  border-color: var(--blue);
 }
 
+/* Przyciski: granat marki z niebieskim hoverem (zero fioletu) */
 .btn {
   border: 0;
   border-radius: 10px;
@@ -198,16 +202,23 @@ input:focus, select:focus {
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  background: var(--violet);
+  background: var(--navy);
   color: #FFFFFF;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: background 0.15s;
 }
-.btn:hover { filter: brightness(1.06); }
-.btn.secondary { background: #EEF0F7; color: var(--navy); }
+.btn:hover { background: var(--blue-dark); }
+.btn.secondary {
+  background: #EEF4FF;
+  color: var(--navy);
+  border: 1px solid var(--border);
+}
+.btn.secondary:hover { background: #E1ECFF; }
 .btn.danger { background: #FEE2E2; color: #991B1B; }
+.btn.danger:hover { background: #FECACA; }
 .btn.sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
 
 .table-wrap { overflow-x: auto; }
@@ -262,7 +273,7 @@ td input, td select {
   border-radius: 12px;
   font-size: 14px;
   font-weight: 700;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 10px 30px rgba(23, 6, 104, 0.2);
   opacity: 0;
   pointer-events: none;
   transform: translateY(8px);
@@ -273,6 +284,7 @@ td input, td select {
 
 @media (max-width: 860px) {
   .layout { grid-template-columns: 1fr; }
+  .sidebar { border-right: 0; border-bottom: 1px solid rgba(28, 141, 230, 0.22); }
   .nav { flex-direction: row; flex-wrap: wrap; padding: 12px 14px; }
   .main { padding: 16px; }
 }
