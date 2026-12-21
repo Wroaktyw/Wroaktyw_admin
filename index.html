@@ -7,13 +7,14 @@
   <link rel="icon" type="image/svg+xml" href="https://wroaktyw.github.io/Wroaktyw_page/assets/01_WROAKTYW_Logo_znak.svg?v=37">
   <link rel="icon" type="image/png" sizes="192x192" href="https://wroaktyw.github.io/Wroaktyw_page/assets/icon-192.png?v=37">
   <link rel="apple-touch-icon" sizes="180x180" href="https://wroaktyw.github.io/Wroaktyw_page/assets/apple-touch-icon.png?v=37">
-  <meta name="theme-color" content="#170668">
+  <meta name="theme-color" content="#F5F9FF">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=2">
+  <link rel="stylesheet" href="./style.css?v=3">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./config.js?v=1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="./config.js?v=3"></script>
 </head>
 <body>
   <div class="layout">
@@ -281,21 +282,96 @@
         </div>
       </section>
 
-      <!-- VOUCHERY QR (wpięty działający admin-vouchery.html) -->
+      <!-- VOUCHERY QR (natywnie podpięte pod Supabase) -->
       <section id="tab-vouchers" class="panel">
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
-            <h2 style="margin:0;">Zarządzanie voucherami QR</h2>
-            <a id="voucher-ext-link" href="#" target="_blank" rel="noopener" class="btn secondary sm">Otwórz w nowej karcie ↗</a>
+        <div class="stats-row">
+          <div class="stat-box">
+            <span>Oferty</span>
+            <strong id="stOffers">0</strong>
           </div>
-          <p class="hint">Osadzony działający moduł z <code>Wroaktyw_kasa/admin-vouchery.html</code> — zero ryzyka dla aktywnych kodów QR.</p>
-          <iframe id="voucher-iframe" class="iframe-box" title="Admin Voucherów QR"></iframe>
+          <div class="stat-box">
+            <span>Aktywne kody</span>
+            <strong id="stActive">0</strong>
+          </div>
+          <div class="stat-box">
+            <span>Zrealizowane</span>
+            <strong id="stUsed">0</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Nowa oferta i pula kodów QR</h2>
+          <form id="offerForm" class="grid-form">
+            <label class="field">Nazwa partnera
+              <input id="partnerName" placeholder="np. Kawiarnia Rynek" required>
+            </label>
+            <label class="field">Tytuł vouchera
+              <input id="offerTitle" placeholder="np. Kawa gratis przy cieście" required>
+            </label>
+            <label class="field">Koszt (WRON)
+              <input id="offerCost" type="number" min="1" value="15" required>
+            </label>
+            <label class="field">Liczba kodów QR
+              <input id="offerQty" type="number" min="1" max="100" value="5" required>
+            </label>
+            <label class="field">Ważne do
+              <input id="offerExpiry" type="date" required>
+            </label>
+            <label class="field">Przeznaczenie
+              <select id="offerAssignment">
+                <option value="catalog">Katalog korzyści (za WRONY)</option>
+                <option value="league_gold">Nagroda — Liga Złota</option>
+                <option value="league_silver">Nagroda — Liga Srebrna</option>
+                <option value="league_bronze">Nagroda — Liga Brązowa</option>
+              </select>
+            </label>
+            <div id="leaguePeriodWrap" class="league-wrap" hidden>
+              <label class="field">Start edycji ligi
+                <input id="offerLeagueStartDate" type="date">
+              </label>
+              <label class="field">Koniec edycji ligi
+                <input id="offerLeagueEndDate" type="date">
+              </label>
+              <div class="period-preview" id="leaguePeriodPreview"></div>
+            </div>
+            <button type="submit" class="btn">Utwórz ofertę i wygeneruj kody</button>
+          </form>
+          <p id="formMsg" class="form-msg"></p>
+        </div>
+
+        <div class="card">
+          <div class="card-head-row">
+            <h2>Aktywne oferty i kody QR</h2>
+            <div class="toolbar-inline">
+              <input id="partnerFilter" placeholder="Szukaj partnera lub oferty…">
+              <button type="button" class="btn secondary sm" id="refreshVouchersBtn">Odśwież</button>
+            </div>
+          </div>
+          <div id="offersList" class="offers-list"></div>
         </div>
       </section>
     </main>
   </div>
 
+  <!-- Modal podglądu pojedynczego kodu QR -->
+  <div id="qrModal" class="modal-backdrop" hidden>
+    <div class="modal-card">
+      <h3 id="qrTitle">Kod QR vouchera</h3>
+      <p id="qrSub" class="hint" style="margin-bottom:10px;"></p>
+      <div id="qrBox" class="qr-box"></div>
+      <p id="qrLink" class="qr-link"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn secondary sm" id="qrDownloadBtn">Pobierz PNG</button>
+        <a id="qrTestLink" href="#" target="_blank" rel="noopener" class="btn sm">Otwórz w Kasie ↗</a>
+        <button type="button" class="btn secondary sm" id="qrCloseBtn">Zamknij</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ukryty obszar do wydruku A4 -->
+  <div id="printArea"></div>
+
   <div id="toast" class="toast"></div>
-  <script src="./app.js?v=1"></script>
+  <script src="./app.js?v=3"></script>
 </body>
 </html>
