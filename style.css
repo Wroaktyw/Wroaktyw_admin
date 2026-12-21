@@ -293,7 +293,6 @@ td input, td select {
 .badge.used { background: #E9F7EF; color: #166534; }
 .badge.expired { background: #F1F5F9; color: #64748B; }
 
-/* Vouchery QR — statystyki i karty ofert */
 .stats-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -396,7 +395,6 @@ td input, td select {
   font-size: 14px;
 }
 
-/* Modal QR */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -446,7 +444,6 @@ td input, td select {
   justify-content: center;
 }
 
-/* Druk A4 */
 .print-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

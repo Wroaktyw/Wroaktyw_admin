@@ -31,9 +31,13 @@
     return `${sign}${whole}`;
   }
 
-  const vUrl = cfg.VOUCHERS_ADMIN_URL || 'https://kasa.wroaktyw.pl/admin-vouchery.html';
-  document.getElementById('voucher-iframe').src = vUrl;
-  document.getElementById('voucher-ext-link').href = vUrl;
+  function escapeHtml(s) {
+    return String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
 
   document.querySelectorAll('#nav button').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -64,9 +68,19 @@
     }
     statusEl.textContent = 'Połączono z wroaktyw_prod';
     statusEl.className = 'status-pill ok';
-    await Promise.all([loadSports(), loadLeagues(), loadConfig(), loadWindows(), loadGolden(), loadCorporate(), loadClubs()]);
+    await Promise.all([
+      loadSports(),
+      loadLeagues(),
+      loadConfig(),
+      loadWindows(),
+      loadGolden(),
+      loadCorporate(),
+      loadClubs(),
+      loadVouchers()
+    ]);
   }
 
+  // --- SPORTY ---
   async function loadSports() {
     const { data, error } = await sb.from('sport_rates').select('*').order('effort_tier').order('display_name');
     if (error) return showToast(error.message);
@@ -74,16 +88,16 @@
     const tb = document.getElementById('sports-tbody');
     tb.innerHTML = data.map(r => `
       <tr>
-        <td><code>${r.sport_key}</code></td>
-        <td><input data-f="display_name" value="${r.display_name}"></td>
-        <td><span class="badge ${r.requires_gps ? 'gps' : ''}">${r.effort_tier}</span></td>
+        <td><code>${escapeHtml(r.sport_key)}</code></td>
+        <td><input data-f="display_name" value="${escapeHtml(r.display_name)}"></td>
+        <td><span class="badge ${r.requires_gps ? 'gps' : ''}">${escapeHtml(r.effort_tier)}</span></td>
         <td><strong>${formatWrony(r.half_wron_per_unit)}</strong> / ${r.unit_minutes} min · limit <strong>${formatWrony(r.daily_cap_half_wron)}</strong></td>
         <td style="white-space:nowrap;">
           <input data-f="half_wron_per_unit" type="number" min="1" value="${r.half_wron_per_unit}" style="width:54px;"> /
           <input data-f="unit_minutes" type="number" min="5" value="${r.unit_minutes}" style="width:60px;">
         </td>
         <td><input data-f="daily_cap_half_wron" type="number" min="1" value="${r.daily_cap_half_wron}" style="width:64px;"></td>
-        <td><button class="btn sm" data-save-sport="${r.sport_key}">Zapisz</button></td>
+        <td><button class="btn sm" data-save-sport="${escapeHtml(r.sport_key)}">Zapisz</button></td>
       </tr>
     `).join('');
 
@@ -124,13 +138,14 @@
     loadSports();
   });
 
+  // --- LIGI ---
   async function loadLeagues() {
     const { data, error } = await sb.from('league_thresholds').select('*').order('sort_order');
     if (error) return;
     const tb = document.getElementById('leagues-tbody');
     tb.innerHTML = data.map(r => `
       <tr>
-        <td><strong>${r.display_name}</strong> (<code>${r.tier}</code>)</td>
+        <td><strong>${escapeHtml(r.display_name)}</strong> (<code>${escapeHtml(r.tier)}</code>)</td>
         <td><input data-f="promo" type="number" value="${r.min_half_wron_promotion}" style="width:90px;"> <span class="hint">(${formatWrony(r.min_half_wron_promotion)})</span></td>
         <td><input data-f="stay" type="number" value="${r.min_half_wron_stay}" style="width:90px;"> <span class="hint">(${formatWrony(r.min_half_wron_stay)})</span></td>
         <td><button class="btn sm" data-save-league="${r.id}">Zapisz</button></td>
@@ -149,16 +164,17 @@
     }));
   }
 
+  // --- CONFIG ---
   async function loadConfig() {
     const { data, error } = await sb.from('game_config').select('*').order('key');
     if (error) return;
     const tb = document.getElementById('config-tbody');
     tb.innerHTML = data.map(r => `
       <tr>
-        <td><code>${r.key}</code></td>
-        <td><input data-f="value" value="${r.value}"></td>
-        <td class="hint" style="margin:0;">${r.description || ''}</td>
-        <td><button class="btn sm" data-save-cfg="${r.key}">Zapisz</button></td>
+        <td><code>${escapeHtml(r.key)}</code></td>
+        <td><input data-f="value" value="${escapeHtml(r.value)}"></td>
+        <td class="hint" style="margin:0;">${escapeHtml(r.description || '')}</td>
+        <td><button class="btn sm" data-save-cfg="${escapeHtml(r.key)}">Zapisz</button></td>
       </tr>
     `).join('');
     tb.querySelectorAll('[data-save-cfg]').forEach(b => b.addEventListener('click', async () => {
@@ -169,13 +185,14 @@
     }));
   }
 
+  // --- OKIENKA 2x ---
   async function loadWindows() {
     const { data, error } = await sb.from('bonus_windows').select('*').order('starts_at', { ascending: false });
     if (error) return;
     const tb = document.getElementById('windows-tbody');
     tb.innerHTML = data.map(r => `
       <tr>
-        <td>${r.title}</td>
+        <td>${escapeHtml(r.title)}</td>
         <td><strong>${r.multiplier}×</strong></td>
         <td>${new Date(r.starts_at).toLocaleString('pl-PL')}</td>
         <td>${new Date(r.ends_at).toLocaleString('pl-PL')}</td>
@@ -204,13 +221,14 @@
     loadWindows();
   });
 
+  // --- ZŁOTE PUNKTY ---
   async function loadGolden() {
     const { data, error } = await sb.from('golden_points').select('*').order('created_at', { ascending: false });
     if (error) return;
     const tb = document.getElementById('golden-tbody');
     tb.innerHTML = data.map(r => `
       <tr>
-        <td><strong>${r.name}</strong></td>
+        <td><strong>${escapeHtml(r.name)}</strong></td>
         <td><code>${r.latitude}, ${r.longitude}</code></td>
         <td>${r.radius_meters} m</td>
         <td>+${formatWrony(r.reward_half_wron)} WRON</td>
@@ -240,15 +258,16 @@
     loadGolden();
   });
 
+  // --- LIGI FIRMOWE ---
   async function loadCorporate() {
     const { data, error } = await sb.from('corporate_leagues').select('*').order('starts_at', { ascending: false });
     if (error) return;
     const tb = document.getElementById('corporate-tbody');
     tb.innerHTML = data.map(r => `
       <tr>
-        <td><strong>${r.company_name}</strong></td>
-        <td>${r.title}</td>
-        <td><code>${r.invite_code}</code></td>
+        <td><strong>${escapeHtml(r.company_name)}</strong></td>
+        <td>${escapeHtml(r.title)}</td>
+        <td><code>${escapeHtml(r.invite_code)}</code></td>
         <td>${r.starts_at} → ${r.ends_at}</td>
         <td><button class="btn danger sm" data-del-corp="${r.id}">Usuń</button></td>
       </tr>
@@ -276,15 +295,16 @@
     loadCorporate();
   });
 
+  // --- KLUBY ---
   async function loadClubs() {
     const { data, error } = await sb.from('clubs').select('*').order('name');
     if (error) return;
     const tb = document.getElementById('clubs-tbody');
     tb.innerHTML = data.map(r => `
       <tr>
-        <td><strong>${r.name}</strong></td>
-        <td>${r.short_name || '—'}</td>
-        <td>${r.league_name || '—'}</td>
+        <td><strong>${escapeHtml(r.name)}</strong></td>
+        <td>${escapeHtml(r.short_name || '—')}</td>
+        <td>${escapeHtml(r.league_name || '—')}</td>
         <td><span style="display:inline-block;width:16px;height:16px;border-radius:4px;background:${r.kit_color};vertical-align:middle;"></span></td>
         <td><button class="btn danger sm" data-del-club="${r.id}">Usuń</button></td>
       </tr>
@@ -310,6 +330,349 @@
     showToast('Dodano klub');
     loadClubs();
   });
+
+  // --- VOUCHERY QR (natywnie w Supabase) ---
+  const MONTHS_PL = [
+    'Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec',
+    'Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'
+  ];
+  const ASSIGN_PL = {
+    catalog: 'Katalog korzyści',
+    league_gold: 'Liga Złota',
+    league_silver: 'Liga Srebrna',
+    league_bronze: 'Liga Brązowa'
+  };
+  const STATUS_PL = {
+    available: 'Wolny',
+    assigned: 'Przypisany',
+    used: 'Zrealizowany',
+    expired: 'Wygasł'
+  };
+
+  let voucherDb = { offers: [], vouchers: [] };
+
+  const expiryInput = document.getElementById('offerExpiry');
+  const startDateInput = document.getElementById('offerLeagueStartDate');
+  const endDateInput = document.getElementById('offerLeagueEndDate');
+  const periodPreview = document.getElementById('leaguePeriodPreview');
+  const assignSel = document.getElementById('offerAssignment');
+  const periodWrap = document.getElementById('leaguePeriodWrap');
+  const formMsg = document.getElementById('formMsg');
+
+  const d30 = new Date(); d30.setDate(d30.getDate() + 30);
+  expiryInput.value = d30.toISOString().slice(0, 10);
+  const now = new Date();
+  const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10);
+  startDateInput.value = firstDay;
+  endDateInput.value = lastDay;
+
+  function detectLeaguePeriod(sStr, eStr) {
+    if (!sStr || !eStr) return '';
+    const s = new Date(sStr + 'T00:00:00');
+    const e = new Date(eStr + 'T00:00:00');
+    if (isNaN(s) || isNaN(e) || e < s) return 'Nieprawidłowy zakres dat';
+    const sIsFirst = s.getDate() === 1;
+    const eIsLast = e.getDate() === new Date(e.getFullYear(), e.getMonth() + 1, 0).getDate();
+    const diff = (e.getFullYear() - s.getFullYear()) * 12 + (e.getMonth() - s.getMonth()) + 1;
+    if (sIsFirst && eIsLast) {
+      if (diff === 1) return `Cały miesiąc: ${MONTHS_PL[s.getMonth()]} ${s.getFullYear()}`;
+      if (diff >= 2) {
+        const sLbl = s.getFullYear() === e.getFullYear() ? MONTHS_PL[s.getMonth()] : `${MONTHS_PL[s.getMonth()]} ${s.getFullYear()}`;
+        return `${diff} mies.: ${sLbl}–${MONTHS_PL[e.getMonth()]} ${e.getFullYear()}`;
+      }
+    }
+    return `Zakres: ${sStr} – ${eStr}`;
+  }
+
+  function updatePeriodPreview() {
+    periodPreview.textContent = detectLeaguePeriod(startDateInput.value, endDateInput.value);
+  }
+  function syncLeagueVisibility() {
+    periodWrap.hidden = assignSel.value === 'catalog';
+  }
+  startDateInput.addEventListener('change', updatePeriodPreview);
+  endDateInput.addEventListener('change', updatePeriodPreview);
+  assignSel.addEventListener('change', syncLeagueVisibility);
+  updatePeriodPreview();
+  syncLeagueVisibility();
+
+  function formatAssignLabel(o) {
+    const type = o.assignmentType || 'catalog';
+    const base = ASSIGN_PL[type] || 'Katalog korzyści';
+    if (type === 'catalog') return base;
+    const extra = [o.leaguePeriod, o.leagueEndDate ? 'do ' + o.leagueEndDate : ''].filter(Boolean).join(' · ');
+    return extra ? `${base} (${extra})` : base;
+  }
+
+  function redeemUrl(token) {
+    const base = (cfg.REDEEM_BASE_URL || 'https://kasa.wroaktyw.pl/').replace(/\/$/, '');
+    return `${base}/?token=${encodeURIComponent(token)}`;
+  }
+
+  function setFormMsg(text, isErr = false) {
+    formMsg.style.color = isErr ? '#991B1B' : '#166534';
+    formMsg.textContent = text;
+  }
+
+  async function loadVouchers() {
+    const listEl = document.getElementById('offersList');
+    try {
+      const [pRes, oRes, vRes] = await Promise.all([
+        sb.from('partners').select('id, name'),
+        sb.from('voucher_offers').select('*').order('created_at', { ascending: false }),
+        sb.from('vouchers').select('*').order('created_at', { ascending: true })
+      ]);
+      if (pRes.error) throw pRes.error;
+      if (oRes.error) throw oRes.error;
+      if (vRes.error) throw vRes.error;
+
+      const pMap = {};
+      (pRes.data || []).forEach(p => { pMap[p.id] = p.name; });
+
+      voucherDb = {
+        offers: (oRes.data || []).map(o => ({
+          id: o.id,
+          partnerName: pMap[o.partner_id] || 'Partner',
+          title: o.title,
+          costWrony: o.cost_wrony,
+          assignmentType: o.assignment_type || 'catalog',
+          leaguePeriod: o.league_period || null,
+          leagueEndDate: o.league_end_date || null,
+          expiresAt: o.expires_at ? String(o.expires_at).slice(0, 10) : ''
+        })),
+        vouchers: (vRes.data || []).map(v => ({
+          id: v.id,
+          offerId: v.offer_id,
+          token: v.token,
+          status: v.status || 'available',
+          usedAt: v.used_at || null
+        }))
+      };
+      renderVouchers();
+    } catch (err) {
+      listEl.innerHTML = `<div class="empty-box">Nie udało się pobrać voucherów: ${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  function renderVouchers() {
+    const db = voucherDb;
+    document.getElementById('stOffers').textContent = db.offers.length;
+    document.getElementById('stActive').textContent = db.vouchers.filter(v => v.status === 'available' || v.status === 'assigned').length;
+    document.getElementById('stUsed').textContent = db.vouchers.filter(v => v.status === 'used').length;
+
+    const q = (document.getElementById('partnerFilter')?.value || '').trim().toLowerCase();
+    const filtered = q
+      ? db.offers.filter(o =>
+          o.partnerName.toLowerCase().includes(q) ||
+          o.title.toLowerCase().includes(q) ||
+          formatAssignLabel(o).toLowerCase().includes(q)
+        )
+      : db.offers;
+
+    const listEl = document.getElementById('offersList');
+    if (!db.offers.length) {
+      listEl.innerHTML = '<div class="empty-box">Brak ofert. Utwórz pierwszą ofertę powyżej, aby wygenerować kody QR.</div>';
+      return;
+    }
+    if (!filtered.length) {
+      listEl.innerHTML = `<div class="empty-box">Brak ofert pasujących do „${escapeHtml(q)}”.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(o => {
+      const vs = db.vouchers.filter(v => v.offerId === o.id);
+      const rows = vs.map(v => {
+        const exp = o.expiresAt ? (new Date(o.expiresAt + 'T23:59:59') < new Date()) : false;
+        const st = v.status === 'used' ? 'used' : (exp ? 'expired' : v.status);
+        const dt = v.usedAt ? new Date(v.usedAt).toLocaleString('pl-PL') : '—';
+        return `
+          <tr>
+            <td class="token-cell">${escapeHtml(v.token)}</td>
+            <td><strong>${escapeHtml(o.partnerName)}</strong></td>
+            <td><span class="badge ${st}">${STATUS_PL[st] || st}</span></td>
+            <td>${dt}</td>
+            <td style="text-align:right;white-space:nowrap;">
+              <button class="btn secondary sm" data-qr="${escapeHtml(v.token)}" data-title="${escapeHtml(o.title)}" data-partner="${escapeHtml(o.partnerName)}">QR</button>
+              <a class="btn sm" href="${redeemUrl(v.token)}" target="_blank" rel="noopener">Kasa</a>
+              <button class="btn danger sm" data-del-v="${v.id}" data-tok="${escapeHtml(v.token)}">Usuń</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      return `
+        <div class="offer-item">
+          <div class="offer-head">
+            <div>
+              <div class="offer-pills">
+                <span class="partner-pill">${escapeHtml(o.partnerName)}</span>
+                <span class="cat-pill ${escapeHtml(o.assignmentType)}">${escapeHtml(formatAssignLabel(o))}</span>
+              </div>
+              <p class="offer-title">${escapeHtml(o.title)}</p>
+              <div class="offer-meta">${o.costWrony} WRON · Ważne do: ${o.expiresAt || '—'}</div>
+            </div>
+            <div class="offer-head-actions">
+              <button class="btn secondary sm" data-print="${o.id}">Druk A4</button>
+              <button class="btn danger sm" data-del="${o.id}" data-title="${escapeHtml(o.title)}">Usuń ofertę</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Token</th><th>Partner</th><th>Status</th><th>Zrealizowano</th><th style="text-align:right;">Akcje</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  document.getElementById('offerForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    const partnerName = document.getElementById('partnerName').value.trim();
+    const offerTitle = document.getElementById('offerTitle').value.trim();
+    if (!partnerName || !offerTitle) return setFormMsg('Uzupełnij nazwę partnera i tytuł vouchera.', true);
+
+    const qty = Math.max(1, Math.min(100, parseInt(document.getElementById('offerQty').value, 10) || 1));
+    const costWrony = parseInt(document.getElementById('offerCost').value, 10) || 1;
+    const expiresAtDate = expiryInput.value;
+    const assignmentType = assignSel.value || 'catalog';
+    const isLeague = assignmentType !== 'catalog';
+    const leaguePeriod = isLeague ? detectLeaguePeriod(startDateInput.value, endDateInput.value) : null;
+    const leagueEndDate = isLeague ? (endDateInput.value || null) : null;
+
+    try {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Tworzę w Supabase…';
+      const { data, error } = await sb.rpc('create_offer_with_batch', {
+        p_partner_name: partnerName,
+        p_title: offerTitle,
+        p_cost_wrony: costWrony,
+        p_quantity: qty,
+        p_expires_at: expiresAtDate ? (expiresAtDate + 'T23:59:59Z') : null,
+        p_assignment_type: assignmentType,
+        p_league_period: leaguePeriod,
+        p_league_end_date: leagueEndDate
+      });
+      if (error) throw error;
+
+      e.target.reset();
+      document.getElementById('offerCost').value = 15;
+      document.getElementById('offerQty').value = 5;
+      expiryInput.value = d30.toISOString().slice(0, 10);
+      startDateInput.value = firstDay;
+      endDateInput.value = lastDay;
+      updatePeriodPreview();
+      syncLeagueVisibility();
+
+      await loadVouchers();
+      const created = (data && data.created_vouchers) || qty;
+      setFormMsg(`Zapisano ofertę i wygenerowano ${created} kodów QR.`);
+      showToast(`Dodano ofertę (${created} kodów QR)`);
+    } catch (err) {
+      setFormMsg('Błąd: ' + err.message, true);
+      showToast('Błąd tworzenia oferty: ' + err.message);
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Utwórz ofertę i wygeneruj kody';
+    }
+  });
+
+  document.getElementById('offersList').addEventListener('click', async e => {
+    const delVid = e.target.getAttribute('data-del-v');
+    if (delVid) {
+      const tok = e.target.getAttribute('data-tok') || '';
+      if (!confirm(`Usunąć pojedynczy kod ${tok}?`)) return;
+      const { error } = await sb.rpc('delete_voucher', { p_voucher_id: delVid });
+      if (error) return showToast('Błąd usuwania kodu: ' + error.message);
+      showToast(`Usunięto kod ${tok}`);
+      loadVouchers();
+      return;
+    }
+
+    const delId = e.target.getAttribute('data-del');
+    if (delId) {
+      const title = e.target.getAttribute('data-title') || 'tę ofertę';
+      if (!confirm(`Usunąć ofertę „${title}” wraz ze wszystkimi jej kodami QR?`)) return;
+      const { error } = await sb.rpc('delete_offer', { p_offer_id: delId });
+      if (error) return showToast('Błąd usuwania oferty: ' + error.message);
+      showToast('Usunięto ofertę');
+      loadVouchers();
+      return;
+    }
+
+    const printId = e.target.getAttribute('data-print');
+    if (printId) {
+      const offer = voucherDb.offers.find(o => o.id === printId);
+      const vs = voucherDb.vouchers.filter(v => v.offerId === printId && v.status !== 'used');
+      if (!offer || !vs.length) return showToast('Brak aktywnych kodów QR do druku w tej ofercie.');
+      const printArea = document.getElementById('printArea');
+      printArea.innerHTML = `
+        <div style="padding:12px 16px 0;font-family:Carlito,sans-serif;">
+          <h2 style="margin:0;font-size:18px;color:#170668;">${escapeHtml(offer.partnerName)} — ${escapeHtml(offer.title)}</h2>
+          <p style="margin:2px 0 0;font-size:12px;color:#5C647D;">Ważne do: ${offer.expiresAt} · ${escapeHtml(formatAssignLabel(offer))} · Liczba kodów: ${vs.length}</p>
+        </div>
+        <div class="print-grid" id="printGrid"></div>
+      `;
+      const grid = document.getElementById('printGrid');
+      vs.forEach(v => {
+        const card = document.createElement('div');
+        card.className = 'print-card';
+        card.innerHTML = `<h4>${escapeHtml(offer.partnerName)}</h4><div class="p-sub">${escapeHtml(offer.title)}</div><div class="p-qr"></div><div class="p-tok">${escapeHtml(v.token)}</div>`;
+        grid.appendChild(card);
+        if (window.QRCode) {
+          new QRCode(card.querySelector('.p-qr'), {
+            text: redeemUrl(v.token), width: 120, height: 120,
+            colorDark: '#170668', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M
+          });
+        }
+      });
+      setTimeout(() => window.print(), 250);
+      return;
+    }
+
+    const tok = e.target.getAttribute('data-qr');
+    if (tok) {
+      const url = redeemUrl(tok);
+      document.getElementById('qrTitle').textContent = e.target.getAttribute('data-title');
+      document.getElementById('qrSub').textContent = e.target.getAttribute('data-partner') + ' · ' + tok;
+      document.getElementById('qrLink').textContent = url;
+      document.getElementById('qrTestLink').href = url;
+      const box = document.getElementById('qrBox');
+      box.innerHTML = '';
+      if (window.QRCode) {
+        new QRCode(box, { text: url, width: 210, height: 210, colorDark: '#170668', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+      } else {
+        box.textContent = 'Token: ' + tok;
+      }
+      document.getElementById('qrModal').hidden = false;
+    }
+  });
+
+  document.getElementById('qrCloseBtn').addEventListener('click', () => {
+    document.getElementById('qrModal').hidden = true;
+  });
+  document.getElementById('qrModal').addEventListener('click', e => {
+    if (e.target.id === 'qrModal') e.target.hidden = true;
+  });
+  document.getElementById('qrDownloadBtn').addEventListener('click', () => {
+    const canvas = document.querySelector('#qrBox canvas');
+    const img = document.querySelector('#qrBox img');
+    const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : null);
+    if (!dataUrl) return;
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = 'wroaktyw-qr-' + document.getElementById('qrSub').textContent.split(' · ').pop() + '.png';
+    a.click();
+  });
+
+  document.getElementById('refreshVouchersBtn').addEventListener('click', async () => {
+    await loadVouchers();
+    showToast('Odświeżono vouchery');
+  });
+  document.getElementById('partnerFilter').addEventListener('input', renderVouchers);
 
   loadAll();
 })();
