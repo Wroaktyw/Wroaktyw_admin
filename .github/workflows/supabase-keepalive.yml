@@ -1,50 +1,19 @@
-name
-:
-Supabase Keep-Alive
+name: Supabase Keep-Alive
 
-Copy path
+on:
+  schedule:
+    - cron: '0 8 */3 * *'
+  workflow_dispatch:
 
-on
-:
-
-Copy path
-
-schedule
-:
-
-Copy path
-
-0
-:
-1 key
-
-Copy path
-workflow_dispatch
-:
-null
-
-Copy path
-
-jobs
-:
-
-Copy path
-
-ping
-:
-
-Copy path
-runs-on
-:
-ubuntu-latest
-
-Copy path
-
-steps
-:
-
-Copy path
-
-0
-:
-3 keys
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase REST API
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          curl -sf "${SUPABASE_URL}/rest/v1/game_config?select=key&limit=1" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}"
