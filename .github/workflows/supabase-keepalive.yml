@@ -14,6 +14,8 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          curl -sf "${SUPABASE_URL}/rest/v1/game_config?select=key&limit=1" \
-            -H "apikey: ${SUPABASE_ANON_KEY}" \
-            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}"
+          URL="${SUPABASE_URL%/}/rest/v1/game_config?select=key&limit=1"
+          BODY=$(curl -sS -w "\nHTTP_STATUS:%{http_code}" "$URL" -H "apikey: ${SUPABASE_ANON_KEY}")
+          CODE=$(echo "$BODY" | tail -n1 | cut -d: -f2)
+          echo "$BODY"
+          if [ "$CODE" -ge 400 ]; then exit 1; fi
