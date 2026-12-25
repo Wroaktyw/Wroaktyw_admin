@@ -26,7 +26,7 @@
         <span>Panel administratora</span>
       </div>
       <nav class="nav" id="nav">
-        <button data-tab="sports" class="active">Sporty</button>
+        <button data-tab="sports" class="active">Sporty (<span id="nav-sports-count">63</span>)</button>
         <button data-tab="leagues">Ligi i konfiguracja</button>
         <button data-tab="windows">Okienka 2×</button>
         <button data-tab="golden">Złote Punkty</button>
@@ -57,6 +57,20 @@
             </label>
             <label class="field">Nazwa wyświetlana
               <input name="display_name" placeholder="np. Padel" required>
+            </label>
+            <label class="field">Kategoria (Garmin)
+              <select name="parent_category">
+                <option value="running">Bieganie</option>
+                <option value="cycling">Kolarstwo</option>
+                <option value="swimming">Pływanie</option>
+                <option value="outdoor">Na zewnątrz</option>
+                <option value="gym">Siłownia</option>
+                <option value="water">Sporty wodne</option>
+                <option value="winter">Sporty zimowe</option>
+                <option value="racket">Sporty rakietowe</option>
+                <option value="team">Sporty drużynowe</option>
+                <option value="other">Inna</option>
+              </select>
             </label>
             <label class="field">Grupa
               <select name="effort_tier">
@@ -94,6 +108,7 @@
                 <tr>
                   <th>Klucz</th>
                   <th>Nazwa</th>
+                  <th>Kategoria</th>
                   <th>Grupa</th>
                   <th>Stawka (na ekranie)</th>
                   <th>Półwrony / min</th>
@@ -372,6 +387,6 @@
   <div id="printArea"></div>
 
   <div id="toast" class="toast"></div>
-  <script src="./app.js?v=3"></script>
+  <script src="./app.js?v=4"></script>
 </body>
 </html>

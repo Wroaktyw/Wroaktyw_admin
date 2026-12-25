@@ -14,6 +14,19 @@
     vouchers: 'Vouchery i Oferty QR'
   };
 
+  const CATEGORY_PL = {
+    running: 'Bieganie',
+    cycling: 'Kolarstwo',
+    swimming: 'Pływanie',
+    outdoor: 'Na zewnątrz',
+    gym: 'Siłownia',
+    water: 'Sporty wodne',
+    winter: 'Sporty zimowe',
+    racket: 'Sporty rakietowe',
+    team: 'Sporty drużynowe',
+    other: 'Inna'
+  };
+
   function showToast(msg) {
     toastEl.textContent = msg;
     toastEl.classList.add('show');
@@ -98,14 +111,22 @@
 
   // --- SPORTY ---
   async function loadSports() {
-    const { data, error } = await sb.from('sport_rates').select('*').order('effort_tier').order('display_name');
+    const { data, error } = await sb
+      .from('sport_rates')
+      .select('*')
+      .order('parent_category_pl')
+      .order('effort_tier')
+      .order('display_name');
     if (error) return;
     document.getElementById('sports-count').textContent = data.length;
+    const navCount = document.getElementById('nav-sports-count');
+    if (navCount) navCount.textContent = data.length;
     const tb = document.getElementById('sports-tbody');
     tb.innerHTML = data.map(r => `
       <tr>
         <td><code>${escapeHtml(r.sport_key)}</code></td>
         <td><input data-f="display_name" value="${escapeHtml(r.display_name)}"></td>
+        <td><span class="badge">${escapeHtml(r.parent_category_pl || '—')}</span></td>
         <td><span class="badge ${r.requires_gps ? 'gps' : ''}">${escapeHtml(r.effort_tier)}</span></td>
         <td><strong>${formatWrony(r.half_wron_per_unit)}</strong> / ${r.unit_minutes} min · limit <strong>${formatWrony(r.daily_cap_half_wron)}</strong></td>
         <td style="white-space:nowrap;">
@@ -137,9 +158,12 @@
   document.getElementById('form-sport').addEventListener('submit', async e => {
     e.preventDefault();
     const f = new FormData(e.target);
+    const parentCat = f.get('parent_category');
     const payload = {
       sport_key: f.get('sport_key').trim().toLowerCase(),
       display_name: f.get('display_name').trim(),
+      parent_category: parentCat,
+      parent_category_pl: CATEGORY_PL[parentCat] || 'Inna',
       effort_tier: f.get('effort_tier'),
       half_wron_per_unit: Number(f.get('half_wron_per_unit')),
       unit_minutes: Number(f.get('unit_minutes')),
